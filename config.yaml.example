@@ -1,0 +1,64 @@
+# Port Scan Detector - 配置文件
+# 复制为 config.yaml 后按需修改
+
+# 监听接口（live 模式）
+interface: en0
+
+# 滑动窗口（秒）- 在这个时间窗内累计统计
+window_seconds: 60
+
+# 告警冷却（秒）- 同一 IP 在此时间内不会重复告警
+alert_cooldown: 300
+
+# 检测阈值
+thresholds:
+  # 端口多样性：窗口内触碰的唯一目标端口数
+  port_diversity: 10
+  # SYN 速率：10 秒内 SYN 包数量
+  syn_rate: 25
+  # 隐蔽扫描：窗口内 NULL / Xmas / FIN 包数量
+  stealth_null: 3
+  stealth_xmas: 3
+  fin_scan: 5
+  # UDP 扫描：窗口内 UDP 包数量 + 端口多样性
+  udp_volume: 20
+  udp_port_diversity: 5
+  # 低成功率：SYN 多但未完成握手的比例
+  low_success_rate: 0.1
+  low_success_min_syn: 20
+
+# 白名单 - 这些 IP 不会触发告警
+whitelist:
+  - 127.0.0.0/8
+  - 192.168.0.0/16
+  - 10.0.0.0/8
+  - 172.16.0.0/12
+  - ::1
+
+# 严重等级触发条件
+severity:
+  # 触发这么多条规则 → 升级为该等级
+  critical_rules: 3
+  warning_rules: 2
+  # 任何隐蔽扫描（NULL/Xmas/FIN）直接 critical
+  stealth_is_critical: true
+
+# 通知器
+notifier:
+  # 控制台彩色输出
+  console: true
+  # JSON Lines 日志
+  log_file: ./alerts.jsonl
+  # Webhook（可选）- Slack/Discord/飞书/企业微信通用格式
+  # 不配置则禁用
+  webhook_url: ""
+  # webhook_timeout: 3
+
+# 自动阻断（默认关闭，需要 --enable-block 才会启用）
+firewall:
+  enabled: false
+  # 自动解封时间（秒），0 = 永久
+  block_duration: 3600
+  # 命令模板（仅 Linux iptables 适用，macOS 留空）
+  block_cmd: "iptables -I INPUT -s {ip} -j DROP"
+  unblock_cmd: "iptables -D INPUT -s {ip} -j DROP"
